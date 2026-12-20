@@ -8,7 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.util.Log
 import io.rebble.pebblekit2.client.BasePebbleListenerService
 import io.rebble.pebblekit2.common.model.PebbleDictionary
@@ -38,6 +37,14 @@ class WatchListenerService : BasePebbleListenerService() {
             // refresh from the live notification (also re-renders the icon for this watch's size)
             Handler(Looper.getMainLooper()).post { NavListenerService.instance?.rescan() }
         }
+        if (data.int(Relay.K_COMMAND) == Relay.COMMAND_STOP_NAVIGATION) {
+            val stopped = NavListenerService.instance?.stopNavigation() == true
+            Log.d("MapyPebble", "stop navigation requested: $stopped")
+        }
+        data.int(Relay.K_MAP_REQUEST)?.let { id ->
+            MapFetcher.request(this, id, data.int(Relay.K_MAP_W) ?: 0, data.int(Relay.K_MAP_H) ?: 0,
+                data.int(Relay.K_MAP_ZOOM) ?: 15)
+        }
         data.int(Relay.K_NAVIGATE_TO)?.let { i ->
             Prefs(this).places.getOrNull(i)?.let { startNavigation(this, it) }
         }
@@ -64,17 +71,23 @@ class WatchListenerService : BasePebbleListenerService() {
             val mapy = Intent(intent).setPackage("cz.seznam.mapy")
             val target = if (mapy.resolveActivity(ctx.packageManager) != null) mapy else intent
             try { ctx.startActivity(target) } catch (e: Exception) { Log.w("MapyPebble", "start failed", e) }
-            if (ctx is android.app.Activity || Settings.canDrawOverlays(ctx)) return
+            if (ctx is android.app.Activity) return
 
-            // Android blocks activity starts from the background without the overlay permission.
+            // Android may silently block an activity start from the background (always without
+            // the overlay permission), so leave a prompt to tap. It is removed as soon as the
+            // navigation notification shows up, or after two minutes.
             val nm = ctx.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Start navigation", NotificationManager.IMPORTANCE_HIGH))
             val pi = PendingIntent.getActivity(ctx, 0, target, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             nm.notify(1, android.app.Notification.Builder(ctx, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_menu_directions)
+                .setSmallIcon(R.drawable.ic_nav)
                 .setContentTitle("Navigate to ${place.name}")
                 .setContentText("Tap to start navigation in Mapy.com")
-                .setContentIntent(pi).setAutoCancel(true).build())
+                .setContentIntent(pi).setAutoCancel(true).setTimeoutAfter(120_000).build())
+        }
+
+        fun cancelStartPrompt(ctx: Context) {
+            ctx.getSystemService(NotificationManager::class.java).cancel(1)
         }
     }
 }

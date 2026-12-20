@@ -1,0 +1,30 @@
+Mapy.com navigation puts turn-by-turn directions from the Mapy.com app on your Pebble.
+
+NEW TO MAPY.COM?
+Mapy.com is a free maps and navigation app from the Czech Republic, made by Seznam.cz. It is best known for its outdoor map: hiking and cycling trails, contour lines and terrain detail around the whole world. It plans routes for walking, hiking, cycling and driving, navigates you along them with voice guidance, and lets you download maps to use offline. It is available for Android and iOS and on the web at mapy.com.
+
+WHAT THIS WATCHAPP DOES
+Start a navigation in Mapy.com on your phone and your watch shows:
+- the turn arrow and the distance to the turn
+- the street you are turning onto
+- time and distance left, or your arrival time (DOWN switches)
+- a line showing how far along the trip you are
+
+It vibrates when a new instruction comes up and again shortly before the turn, so the phone can stay in your pocket or on the handlebars.
+
+MORE
+- Opens by itself when navigation starts and returns to the watchface when it ends
+- Start navigation to your saved places from the watch, or stop it
+- UP shows the map from your phone on colour watches
+- Shows the Mapy.com activity tracker when you are not navigating
+- A clear "No phone" warning if the connection drops
+
+WHAT YOU NEED
+- An Android phone with the Mapy.com app
+- The free companion app "Mapy Pebble" (link on this page), which passes the directions to the watch
+iPhone is not supported.
+
+PRIVACY
+The companion reads only the navigation notification of Mapy.com and, if you turn the map feature on, a picture of the Mapy.com screen. That goes to your watch and nowhere else.
+
+This is an independent open-source project by a Mapy.com fan, not an official Seznam.cz product. Source code: github.com/gromanjakub/mapy-pebble

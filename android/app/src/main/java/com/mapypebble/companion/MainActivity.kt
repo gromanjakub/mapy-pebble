@@ -16,7 +16,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -66,6 +68,7 @@ class MainActivity : Activity() {
 
         col.addView(header("Settings"))
         col.addView(check("Open the watchapp when navigation starts", prefs.autoLaunch) { prefs.autoLaunch = it })
+        col.addView(check("Return to the watchface when navigation ends", prefs.autoClose) { prefs.autoClose = it })
         col.addView(check("Vibrate on a new maneuver", prefs.vibeManeuver) { prefs.vibeManeuver = it })
         val approach = listOf(0, 50, 100, 200, 300, 500)
         col.addView(label("Double vibration before the maneuver"))
@@ -82,8 +85,30 @@ class MainActivity : Activity() {
         col.addView(label("Navigation apps to read (package names, comma separated)"))
         col.addView(EditText(this).apply {
             setText(prefs.packages); isSingleLine = true
-            setOnFocusChangeListener { _, focused -> if (!focused) prefs.packages = text.toString() }
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) { prefs.packages = e.toString() }
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
         })
+
+        col.addView(header("Map on the watch (UP button)"))
+        col.addView(label("Without an API key the watch gets a picture of the map Mapy.com is showing on this phone " +
+            "(screen on, Mapy.com open). Turn on \"Mapy Pebble map picture\" in Accessibility for that."))
+        col.addView(button("Open Accessibility settings") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        col.addView(label("Optional, for later: with a Mapy.com REST API key (developer.mapy.com) the phone downloads a " +
+            "map of its position instead, which also works with the screen off."))
+        col.addView(EditText(this).apply {
+            setText(prefs.apiKey); isSingleLine = true; hint = "API key"
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(e: Editable?) { prefs.apiKey = e.toString() }
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            })
+        })
+        col.addView(spinner(listOf("Outdoor map", "Basic map", "Aerial", "Winter"),
+            Prefs.MAPSETS.indexOf(prefs.mapset).coerceAtLeast(0)) { prefs.mapset = Prefs.MAPSETS[it] })
+        col.addView(button("Allow location for the map") { requestLocation() })
 
         col.addView(header("Places (shown on the watch, SELECT button)"))
         placesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -114,10 +139,27 @@ class MainActivity : Activity() {
             append(if (access && NavListenerService.instance == null) " (listener not running yet)\n" else "\n")
             append(if (Settings.canDrawOverlays(this@MainActivity)) "✔ Can start navigation from the watch directly\n"
                    else "• Starting navigation from the watch will show a notification to tap\n")
+            append(if (prefs.apiKey.isEmpty()) (if (ScreenService.instance != null) "✔ Map: picture of the phone screen\n"
+                        else "• Map: accessibility service is off\n")
+                   else if (MapFetcher.hasLocationPermission(this@MainActivity)) "✔ Map ready\n"
+                   else "• Map: location not allowed all the time\n")
             append("Watch link: ${Relay.lastResult}\n")
             val cur = Relay.current
             append(if (cur.active) "Navigating: ${cur.distance} | ${cur.instruction} | ${cur.info}" else "No active navigation")
             if (f == null && access) append("\nNo navigation notification seen yet")
+        }
+    }
+
+    /** Location has to be granted in two steps: while in use first, then "all the time". */
+    private fun requestLocation() {
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        when {
+            !fine -> requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            Build.VERSION.SDK_INT >= 29 && !MapFetcher.hasLocationPermission(this) -> {
+                Toast.makeText(this, "Choose \"Allow all the time\" - the watch asks while this app is closed", Toast.LENGTH_LONG).show()
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 3)
+            }
+            else -> Toast.makeText(this, "Location is already allowed", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -177,6 +219,7 @@ class MainActivity : Activity() {
         val f = NavListenerService.lastFields
         append("Parsed: ").append(f?.toString() ?: "-").append("\n\n")
         NavListenerService.lastNavCapture?.let { append("== navigation notification ==\n").append(it.describe()).append("\n") }
+        NavListenerService.lastTrackerCapture?.let { append("== tracker notification ==\n").append(it.describe()).append("\n") }
         NavListenerService.recent.forEach { append("== recent ==\n").append(it.describe()).append("\n") }
     }
 

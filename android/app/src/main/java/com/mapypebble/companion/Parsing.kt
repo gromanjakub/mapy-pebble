@@ -3,7 +3,16 @@ package com.mapypebble.companion
 import java.text.Normalizer
 
 /** Text fields shown on the watch. */
-data class NavFields(val distance: String, val instruction: String, val info: String)
+data class NavFields(
+    val distance: String,
+    val instruction: String,
+    val info: String,
+    /** The app is recalculating the route: there is no maneuver to announce right now. */
+    val rerouting: Boolean = false,
+) {
+    /** Arrival time as shown by the app, e.g. "21:28"; empty when unknown. */
+    var eta: String = ""
+}
 
 /** Pure text heuristics; no Android dependencies so they can be unit tested. */
 object Parsing {
@@ -11,12 +20,28 @@ object Parsing {
     private val distanceOnly = Regex("""^(?:za|po|in|after)?\s*($DIST)\.?$""", RegexOption.IGNORE_CASE)
     private val distancePrefix =
         Regex("""^(?:za|po|in|after)?\s*($DIST)\b[\s,:–-]*(\S.*)$""", RegexOption.IGNORE_CASE)
+    /** Mapy.com shows "-1 m" as the distance while it recalculates the route. */
+    private val negativeDistance = Regex("""^-\s?$DIST$""", RegexOption.IGNORE_CASE)
     private val timeLike = Regex("""\b\d{1,2}:\d{2}\b|\b\d+\s?(?:min|h|hod|hr)\b""", RegexOption.IGNORE_CASE)
-    private val clock = Regex("""\b\d{1,2}:\d{2}\b""")
+    /** A clock time (arrival), as opposed to a duration written like "1:46 h". */
+    private val clock = Regex("""\b\d{1,2}:\d{2}\b(?!\s?(?:h|hod|hr)\b)""", RegexOption.IGNORE_CASE)
     private val ignored = setOf(
         "mapy.com", "mapy.cz", "mapy", "navigace", "navigation", "ukončit", "ukončit navigaci",
         "stop", "exit", "end", "end navigation", "zavřít", "close", "•", "·",
     )
+
+    const val MAPY = "cz.seznam.mapy"
+
+    /**
+     * Whether an ongoing notification is turn-by-turn navigation. Mapy.com also posts
+     * ongoing notifications that contain distances (activity tracker, map downloads),
+     * so for it only the navigation channel ("1_NavigationChannel") or category counts.
+     */
+    fun isNavigation(pkg: String, ongoing: Boolean, category: String?, channel: String?, hasDistance: Boolean): Boolean {
+        if (!ongoing) return false
+        if (category == "navigation" || channel?.contains("navig", ignoreCase = true) == true) return true
+        return hasDistance && pkg != MAPY
+    }
 
     /** "250 m" -> 250, "1,2 km" -> 1200; null when [s] is not a distance. */
     fun parseMeters(s: String): Int? {
@@ -34,9 +59,12 @@ object Parsing {
      */
     fun extractFields(rawLines: List<String>): NavFields {
         val lines = rawLines.flatMap { it.split('\n') }
-            .map { it.trim().replace(Regex("""\s+"""), " ") }
+            // no-break and thin spaces ("40\u00A0m") are not matched by \s
+            .map { it.replace(Regex("""[\u00A0\u2007\u2009\u202F]"""), " ").trim().replace(Regex("""\s+"""), " ") }
             .filter { it.isNotEmpty() && it.lowercase() !in ignored }
             .distinct()
+            .toMutableList()
+        val rerouting = lines.removeAll { negativeDistance.matches(it) }
 
         val used = HashSet<String>()
         var distance = ""
@@ -74,8 +102,36 @@ object Parsing {
         // so the arrival time is dropped whenever something else is left to show.
         val pieces = infoParts.flatMap { it.split(Regex("""\s*[•·|]\s*""")) }.filter { it.isNotBlank() }
         val withoutEta = pieces.filterNot { clock.containsMatchIn(it) }
-        val info = (withoutEta.ifEmpty { pieces }).take(2).joinToString(" · ")
-        return NavFields(distance, instruction, info)
+        var info = (withoutEta.ifEmpty { pieces }).take(2).joinToString(" · ")
+        // No trip summary: show whatever else the app says there, e.g. "Přepočítávám trasu…"
+        if (info.isEmpty()) info = lines.firstOrNull { it !in used && it != instruction } ?: ""
+        return NavFields(distance, instruction, info, rerouting).also { f ->
+            f.eta = pieces.firstNotNullOfOrNull { clock.find(it)?.value } ?: ""
+        }
+    }
+
+    private val trackerDistance = Regex("""\d+(?:[.,]\d+)?\s?(?:km|m|mi|ft)\b""", RegexOption.IGNORE_CASE)
+    private val trackerTime = Regex("""\b\d{1,2}:\d{2}(?::\d{2})?\b""")
+
+    fun isTracker(pkg: String, ongoing: Boolean, channel: String?) =
+        ongoing && pkg == MAPY && channel?.contains("tracker", ignoreCase = true) == true
+
+    /**
+     * Activity tracker ("Stopky") notification: the distance goes on top, the elapsed
+     * time into the bar and whatever else it says in between.
+     */
+    fun extractTracker(rawLines: List<String>): NavFields {
+        val lines = rawLines.flatMap { it.split('\n') }
+            .map { it.replace(Regex("""[\u00A0\u2007\u2009\u202F]"""), " ").trim() }
+            .filter { it.isNotEmpty() && it.lowercase() !in ignored }.distinct()
+        val all = lines.joinToString(" | ")
+        val distance = trackerDistance.find(all)?.value ?: ""
+        val time = trackerTime.find(all)?.value ?: ""
+        val rest = lines.map { l ->
+            l.replace(distance.ifEmpty { "\u0000" }, "").replace(time.ifEmpty { "\u0000" }, "")
+                .trim(' ', '•', '·', '|', ',', '-')
+        }.filter { it.isNotEmpty() }
+        return NavFields(distance, rest.take(2).joinToString("\n"), time)
     }
 
     fun stripDiacritics(s: String): String =

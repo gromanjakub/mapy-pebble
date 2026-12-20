@@ -20,6 +20,17 @@ class Prefs(ctx: Context) {
     var approachMeters: Int
         get() = sp.getInt("approachMeters", 100)
         set(v) = sp.edit().putInt("approachMeters", v).apply()
+    /** Send the watch back to the watchface when a navigation that opened the app ends. */
+    var autoClose: Boolean
+        get() = sp.getBoolean("autoClose", true)
+        set(v) = sp.edit().putBoolean("autoClose", v).apply()
+    /** Mapy.com REST API key for the map view (developer.mapy.com). */
+    var apiKey: String
+        get() = sp.getString("apiKey", "")!!
+        set(v) = sp.edit().putString("apiKey", v.trim()).apply()
+    var mapset: String
+        get() = sp.getString("mapset", "outdoor")!!
+        set(v) = sp.edit().putString("mapset", v).apply()
     var stripDiacritics: Boolean
         get() = sp.getBoolean("stripDiacritics", false)
         set(v) = sp.edit().putBoolean("stripDiacritics", v).apply()
@@ -36,6 +47,11 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putString("packages", v).apply()
     val packageSet: Set<String> get() = packages.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
+    /** Icon size the watch asked for in its last handshake. */
+    var iconSize: Int
+        get() = sp.getInt("iconSize", 96)
+        set(v) = sp.edit().putInt("iconSize", v).apply()
+
     var places: List<Place>
         get() = try {
             val a = JSONArray(sp.getString("places", "[]"))
@@ -51,5 +67,6 @@ class Prefs(ctx: Context) {
     companion object {
         val ICON_SOURCES = listOf("auto", "view", "large", "small", "none")
         const val MAX_PLACES = 12
+        val MAPSETS = listOf("outdoor", "basic", "aerial", "winter")
     }
 }

@@ -27,6 +27,8 @@ class Capture(
     val texts: List<LabeledText>,
     val icons: List<LabeledIcon>,
     val extrasDump: String,
+    /** Trip progress in percent from a progress-style notification, -1 when absent. */
+    val progress: Int = -1,
 ) {
     fun describe(): String = buildString {
         append("pkg=$pkg ongoing=$ongoing category=$category channel=$channel\n")
@@ -54,7 +56,7 @@ object NotificationReader {
             Notification.EXTRA_TITLE_BIG,
         )) ex.getCharSequence(k)?.toString()?.takeIf { it.isNotBlank() }?.let { texts += LabeledText(k, it) }
 
-        val pkgRes = try { ctx.createPackageContext(sbn.packageName, 0).resources } catch (e: Exception) { null }
+        val pkgRes by lazy { try { ctx.createPackageContext(sbn.packageName, 0).resources } catch (e: Exception) { null } }
         @Suppress("DEPRECATION")
         val views = listOf("contentView" to n.contentView, "bigContentView" to n.bigContentView,
             "headsUpContentView" to n.headsUpContentView)
@@ -71,16 +73,21 @@ object NotificationReader {
         try { n.getLargeIcon()?.loadDrawable(ctx)?.let { render(it) }?.let { icons += LabeledIcon("largeIcon", "large", it) } } catch (e: Exception) {}
         try { n.smallIcon?.loadDrawable(ctx)?.let { render(it) }?.let { icons += LabeledIcon("smallIcon", "small", it) } } catch (e: Exception) {}
 
+        val max = ex.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        val progress = if (max > 0 && !ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false))
+            (ex.getInt(Notification.EXTRA_PROGRESS, 0) * 100L / max).toInt().coerceIn(0, 100) else -1
+
         val dump = buildString {
             for (k in ex.keySet().sorted()) {
-                @Suppress("DEPRECATION") val v = ex.get(k)
-                append(k).append(" = ").append(v?.toString()?.take(200)).append('\n')
+                // unparcelling an app-specific value can throw; the rest is still useful
+                val v = try { @Suppress("DEPRECATION") ex.get(k)?.toString()?.take(200) } catch (t: Throwable) { "<unreadable: ${t.javaClass.simpleName}>" }
+                append(k).append(" = ").append(v).append('\n')
             }
         }
         return Capture(
             System.currentTimeMillis(), sbn.packageName, sbn.key,
             sbn.isOngoing || (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0,
-            n.category, n.channelId, texts, icons, dump,
+            n.category, n.channelId, texts, icons, dump, progress,
         )
     }
 

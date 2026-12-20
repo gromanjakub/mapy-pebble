@@ -8,7 +8,7 @@
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "Mapy",
+    "displayName": "Mapy.com navigation",
     "uuid": "e30c1490-8865-4ba0-b4d8-31f9a8cec82f",
     "sdkVersion": "3",
     "enableMultiJS": true,
@@ -33,14 +33,31 @@
       "Ready",
       "IconSize",
       "Places",
-      "NavigateTo"
+      "NavigateTo",
+      "Progress",
+      "Eta",
+      "Command",
+      "MapRequest",
+      "MapW",
+      "MapH",
+      "MapZoom",
+      "MapOffset",
+      "MapData",
+      "MapError"
     ],
     "resources": {
-      "media": []
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
     },
     "companionApp": {
       "android": {
-        "url": "https://github.com/",
+        "url": "https://github.com/gromanjakub/mapy-pebble",
         "apps": [
           {
             "package": "com.mapypebble.companion"
