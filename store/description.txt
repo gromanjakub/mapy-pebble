@@ -1,7 +1,7 @@
 Mapy.com navigation puts turn-by-turn directions from the Mapy.com app on your Pebble.
 
 NEW TO MAPY.COM?
-Mapy.com is a free maps and navigation app from the Czech Republic, made by Seznam.cz. It is best known for its outdoor map: hiking and cycling trails, contour lines and terrain detail around the whole world. It plans routes for walking, hiking, cycling and driving, navigates you along them with voice guidance, and lets you download maps to use offline. It is available for Android and iOS and on the web at mapy.com.
+Mapy.com is a free maps and navigation app, popular with hikers and cyclists for its detailed outdoor map: trails, contour lines and terrain around the whole world. It plans routes for walking, hiking, cycling and driving, guides you along them with voice navigation, and lets you download maps to use offline. It is available for Android and iOS and on the web at mapy.com.
 
 WHAT THIS WATCHAPP DOES
 Start a navigation in Mapy.com on your phone and your watch shows:
@@ -26,4 +26,4 @@ iPhone is not supported.
 PRIVACY
 The companion reads only the notifications of Mapy.com and passes them to your watch. If you use the map, your position is sent to the Mapy.com map service to fetch the picture. Nothing else leaves your phone.
 
-This is an independent open-source project by a Mapy.com fan, not an official Seznam.cz product. Source code: github.com/gromanjakub/mapy-pebble
+This is an independent open-source project and is not affiliated with the makers of Mapy.com. Source code: github.com/gromanjakub/mapy-pebble

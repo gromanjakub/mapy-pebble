@@ -5,7 +5,7 @@ Everything `pebble publish` needs for the watchapp:
 - `description.txt` — listing text
 - `icon_small.png` (80×80), `icon_large.png` (144×144)
 - `screenshots/` — one set per platform; the file name prefix is the platform
-- `publish.sh` — `pebble login` once, then `./publish.sh --release-notes "..."`
+- `publish.sh` — `pebble login` once, then `./publish.sh --release-notes "..."` (each upload needs a new version in `watch/package.json`; add `--is-published --replace-screenshots` as needed)
 
 Before the first publish:
 
