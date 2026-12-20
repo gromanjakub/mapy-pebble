@@ -66,6 +66,7 @@ static void prv_parse_places(void) {
 
 static void prv_inbox(DictionaryIterator *it, void *ctx) {
   s_connected_once = true;
+  if (s_retry_timer) { app_timer_cancel(s_retry_timer); s_retry_timer = NULL; }
   Tuple *t;
   if ((t = dict_find(it, MESSAGE_KEY_NavState))) {
     s_nav_active = t->value->int32 != 0;
@@ -153,9 +154,22 @@ static void prv_canvas_update(Layer *layer, GContext *ctx) {
   GRect bar_text = GRect(4, bar.origin.y - (big ? 5 : 4), b.size.w - 8, bar_h + 4);
   prv_text(ctx, s_time, bar_font, bar_text, GTextAlignmentRight);
   if (s_nav_active && s_info[0]) {
+    int clock_w = graphics_text_layout_get_content_size(
+        s_time, fonts_get_system_font(bar_font), bar_text,
+        GTextOverflowModeTrailingEllipsis, GTextAlignmentRight).w;
     GRect info_r = bar_text;
-    info_r.size.w -= big ? 58 : 44;
-    prv_text(ctx, s_info, bar_font, info_r, GTextAlignmentLeft);
+    info_r.size.w -= clock_w + 8;
+    // fall back to a smaller font when the trip summary does not fit beside the clock
+    const char *small_font = big ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD;
+    int need = graphics_text_layout_get_content_size(
+        s_info, fonts_get_system_font(bar_font), GRect(0, 0, 500, bar_h + 4),
+        GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft).w;
+    if (need > info_r.size.w) {
+      info_r.origin.y += big ? 4 : 3;
+      prv_text(ctx, s_info, small_font, info_r, GTextAlignmentLeft);
+    } else {
+      prv_text(ctx, s_info, bar_font, info_r, GTextAlignmentLeft);
+    }
   }
 
   graphics_context_set_text_color(ctx, GColorWhite);

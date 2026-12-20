@@ -12,6 +12,7 @@ object Parsing {
     private val distancePrefix =
         Regex("""^(?:za|po|in|after)?\s*($DIST)\b[\s,:–-]*(\S.*)$""", RegexOption.IGNORE_CASE)
     private val timeLike = Regex("""\b\d{1,2}:\d{2}\b|\b\d+\s?(?:min|h|hod|hr)\b""", RegexOption.IGNORE_CASE)
+    private val clock = Regex("""\b\d{1,2}:\d{2}\b""")
     private val ignored = setOf(
         "mapy.com", "mapy.cz", "mapy", "navigace", "navigation", "ukončit", "ukončit navigaci",
         "stop", "exit", "end", "end navigation", "zavřít", "close", "•", "·",
@@ -69,7 +70,12 @@ object Parsing {
             }
         }
         if (instruction.isEmpty()) instruction = lines.firstOrNull { it !in used } ?: ""
-        return NavFields(distance, instruction, infoParts.take(2).joinToString(" · "))
+        // "21:28 příjezd • 46 min • 78 km" -> "46 min · 78 km": the watch shows its own clock,
+        // so the arrival time is dropped whenever something else is left to show.
+        val pieces = infoParts.flatMap { it.split(Regex("""\s*[•·|]\s*""")) }.filter { it.isNotBlank() }
+        val withoutEta = pieces.filterNot { clock.containsMatchIn(it) }
+        val info = (withoutEta.ifEmpty { pieces }).take(2).joinToString(" · ")
+        return NavFields(distance, instruction, info)
     }
 
     fun stripDiacritics(s: String): String =

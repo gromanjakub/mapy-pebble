@@ -10,11 +10,18 @@ class ParsingTest {
     }
     @Test fun googleStyle() {
         val f = Parsing.extractFields(listOf("200 m", "Main St", "12:40 · 5 min · 1.2 km"))
-        assertEquals(NavFields("200 m", "Main St", "12:40 · 5 min · 1.2 km"), f)
+        assertEquals(NavFields("200 m", "Main St", "5 min · 1.2 km"), f)
     }
     @Test fun sentence() {
         val f = Parsing.extractFields(listOf("Mapy.cz", "Za 300 m odbočte vlevo na Hlavní", "Příjezd 14:32, 12 min"))
         assertEquals(NavFields("300 m", "odbočte vlevo na Hlavní", "Příjezd 14:32, 12 min"), f)
+    }
+    @Test fun realMapyNotification() {
+        // captured from Mapy.com on Android 17: title + two-line text, arrow in the large icon
+        val f = Parsing.extractFields(listOf("40 m", "Polská\n21:28 příjezd • 46 min • 78 km"))
+        assertEquals(NavFields("40 m", "Polská", "46 min · 78 km"), f)
+        val g = Parsing.extractFields(listOf("40 m", "21:28 příjezd • 46 min • 78 km"))
+        assertEquals(NavFields("40 m", "", "46 min · 78 km"), g)
     }
     @Test fun minutesAreNotMeters() {
         val f = Parsing.extractFields(listOf("12 min", "Pokračujte rovně"))
