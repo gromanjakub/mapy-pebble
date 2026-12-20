@@ -1,0 +1,52 @@
+{
+  "name": "mapy-pebble",
+  "author": "Jakub",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Mapy",
+    "uuid": "e30c1490-8865-4ba0-b4d8-31f9a8cec82f",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "diorite",
+      "emery",
+      "flint"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "NavState",
+      "Distance",
+      "Instruction",
+      "Info",
+      "IconW",
+      "IconH",
+      "IconData",
+      "Vibe",
+      "Ready",
+      "IconSize",
+      "Places",
+      "NavigateTo"
+    ],
+    "resources": {
+      "media": []
+    },
+    "companionApp": {
+      "android": {
+        "url": "https://github.com/",
+        "apps": [
+          {
+            "package": "com.mapypebble.companion"
+          }
+        ]
+      }
+    }
+  }
+}
