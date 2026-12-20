@@ -57,7 +57,7 @@
     },
     "companionApp": {
       "android": {
-        "url": "https://github.com/gromanjakub/mapy-pebble",
+        "url": "https://github.com/gromanjakub/mapy-pebble/releases/latest",
         "apps": [
           {
             "package": "com.mapypebble.companion"
