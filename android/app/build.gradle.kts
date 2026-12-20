@@ -14,6 +14,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        // Optional Mapy.com REST API key baked into the APK so the map works without setup.
+        // Put `mapy.apiKey=...` into android/local.properties (not in git).
+        val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+        buildConfigField("String", "MAPY_API_KEY", "\"${local.getProperty("mapy.apiKey", "")}\"")
     }
     // Release signing is read from android/keystore.properties (not in git):
     //   storeFile=/path/to/release.jks, storePassword=..., keyAlias=..., keyPassword=...
@@ -33,6 +37,7 @@ android {
             if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
     }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

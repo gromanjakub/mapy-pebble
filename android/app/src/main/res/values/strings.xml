@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="screen_service_description">Lets Mapy Pebble take a picture of the map shown on this phone and send it to your watch when you press the map button there. It only does so while Mapy.com is the app on screen; nothing is stored or sent anywhere else.</string>
-</resources>

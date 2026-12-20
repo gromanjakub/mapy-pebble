@@ -33,8 +33,6 @@ class NavListenerService : NotificationListenerService() {
         if (sbn.key == trackerKey) { trackerKey = null; trackerState = null; publish() }
     }
 
-    val isNavigating: Boolean get() = activeKey != null
-
     /** Re-reads the current notifications, e.g. when the watchapp starts. */
     fun rescan() {
         val prefs = Prefs(this)

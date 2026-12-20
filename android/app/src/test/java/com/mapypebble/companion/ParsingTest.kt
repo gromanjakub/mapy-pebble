@@ -72,22 +72,6 @@ class ParsingTest {
         val mean = grey.map { (it.toInt() and 3) * 85 }.average()
         assertTrue(mean in 120.0..136.0)
     }
-    @Test fun screenCropZoom() {
-        assertEquals(1f, MapFetcher.cropFraction(15)); assertEquals(1f, MapFetcher.cropFraction(10))
-        assertEquals(0.5f, MapFetcher.cropFraction(16)); assertEquals(0.125f, MapFetcher.cropFraction(19))
-    }
-    @Test fun screenCropFollowsTheArrow() {
-        // 1220x2712 phone, 200x228 watch: the arrow sits at y = 2142 while navigating
-        val nav = MapFetcher.cropRect(1220, 2712, 200, 228, 15, true)
-        assertEquals(0, nav[0]); assertEquals(1220, nav[2]); assertEquals(1390, nav[3])
-        assertTrue(2142 in nav[1] + nav[3] / 2..nav[1] + nav[3])       // arrow in the lower half
-        assertTrue(nav[1] + nav[3] <= 2712 * 0.87f + 1)                // bottom panel left out
-        val zoomed = MapFetcher.cropRect(1220, 2712, 200, 228, 17, true)
-        assertEquals(305, zoomed[2])
-        assertTrue(2142 in zoomed[1] + zoomed[3] / 2..zoomed[1] + zoomed[3])
-        val browse = MapFetcher.cropRect(1220, 2712, 200, 228, 15, false)
-        assertEquals((2712 - 1390) / 2, browse[1])
-    }
     @Test fun minutesAreNotMeters() {
         val f = Parsing.extractFields(listOf("12 min", "Pokračujte rovně"))
         assertEquals(NavFields("", "Pokračujte rovně", "12 min"), f)

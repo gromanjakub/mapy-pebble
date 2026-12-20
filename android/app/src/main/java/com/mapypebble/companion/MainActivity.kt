@@ -93,11 +93,9 @@ class MainActivity : Activity() {
         })
 
         col.addView(header("Map on the watch (UP button)"))
-        col.addView(label("Without an API key the watch gets a picture of the map Mapy.com is showing on this phone " +
-            "(screen on, Mapy.com open). Turn on \"Mapy Pebble map picture\" in Accessibility for that."))
-        col.addView(button("Open Accessibility settings") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
-        col.addView(label("Optional, for later: with a Mapy.com REST API key (developer.mapy.com) the phone downloads a " +
-            "map of its position instead, which also works with the screen off."))
+        col.addView(label("Shows a map of the phone's position, also with the phone's screen off. " +
+            (if (BuildConfig.MAPY_API_KEY.isEmpty()) "Needs a free Mapy.com REST API key from developer.mapy.com."
+             else "Works out of the box; you can enter your own Mapy.com REST API key here if you prefer.")))
         col.addView(EditText(this).apply {
             setText(prefs.apiKey); isSingleLine = true; hint = "API key"
             addTextChangedListener(object : TextWatcher {
@@ -139,8 +137,7 @@ class MainActivity : Activity() {
             append(if (access && NavListenerService.instance == null) " (listener not running yet)\n" else "\n")
             append(if (Settings.canDrawOverlays(this@MainActivity)) "✔ Can start navigation from the watch directly\n"
                    else "• Starting navigation from the watch will show a notification to tap\n")
-            append(if (prefs.apiKey.isEmpty()) (if (ScreenService.instance != null) "✔ Map: picture of the phone screen\n"
-                        else "• Map: accessibility service is off\n")
+            append(if (prefs.effectiveApiKey.isEmpty()) "• Map: no API key set\n"
                    else if (MapFetcher.hasLocationPermission(this@MainActivity)) "✔ Map ready\n"
                    else "• Map: location not allowed all the time\n")
             append("Watch link: ${Relay.lastResult}\n")

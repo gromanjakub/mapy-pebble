@@ -21,7 +21,3 @@ Before the first publish:
 2. **Screenshots** were made in the emulator with sample data
    (`250 m · Vinohradská`). Add a map screenshot once the map looks right on a
    real watch.
-3. Android may refuse to enable the accessibility service of an app installed
-   from an APK ("restricted setting"); people then have to allow restricted
-   settings for the app in its App info page. Worth a line in the listing or
-   the repository README once confirmed.

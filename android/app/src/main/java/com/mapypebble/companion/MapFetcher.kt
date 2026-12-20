@@ -87,17 +87,11 @@ object MapFetcher {
             try {
                 val prefs = Prefs(app)
                 if (w !in 10..400 || h !in 10..400) return@launch fail("Bad map size")
-                val pixels = if (prefs.apiKey.isEmpty()) {
-                    // No API key: send a picture of what Mapy.com shows on the phone right now.
-                    val service = ScreenService.instance
-                        ?: return@launch fail("Turn on \"Mapy Pebble map picture\" in Accessibility")
-                    val shot = service.capture(prefs.packageSet).getOrElse { return@launch fail(it.message ?: "Screen capture failed") }
-                    cropForWatch(shot, w, h, zoom, NavListenerService.instance?.isNavigating == true)
-                } else {
-                    if (!hasLocationPermission(app)) return@launch fail("Allow location \"all the time\" in the phone app")
-                    val loc = locate(app) ?: return@launch fail("No position yet")
-                    download(prefs, loc, w, h, zoom.coerceIn(1, 19)) { return@launch fail(it) }
-                }
+                val key = prefs.effectiveApiKey
+                if (key.isEmpty()) return@launch fail("Map needs a Mapy.com API key (phone app settings)")
+                if (!hasLocationPermission(app)) return@launch fail("Allow location \"all the time\" in the phone app")
+                val loc = locate(app) ?: return@launch fail("No position yet")
+                val pixels = download(prefs, key, loc, w, h, zoom.coerceIn(1, 19)) { return@launch fail(it) }
                 val data = MapImage.toPebble(pixels, w, h)
                 var off = 0
                 while (off < data.size && isActive) {
@@ -116,38 +110,6 @@ object MapFetcher {
                 fail("Map failed: ${t.javaClass.simpleName}")
             }
         }
-    }
-
-    /** Fraction of the screen width shown on the watch at each zoom step (15 = everything). */
-    fun cropFraction(zoom: Int): Float = 1f / (1 shl (zoom - 15).coerceIn(0, 3))
-
-    /**
-     * Part of a [sw]x[sh] screen to show on a [w]x[h] watch: left, top, width, height.
-     *
-     * While navigating, Mapy.com draws the position arrow low on the screen (about 79 % down,
-     * measured on a 1220x2712 phone) between a panel at the top and one at the bottom, so the
-     * cut is placed to keep the arrow in its lower part with the road ahead above it.
-     * Otherwise the position is in the middle of the screen. Zooming in narrows the cut.
-     */
-    fun cropRect(sw: Int, sh: Int, w: Int, h: Int, zoom: Int, navigating: Boolean): IntArray {
-        val cw = (sw * cropFraction(zoom)).toInt().coerceIn(minOf(w / 2, sw), sw)
-        val ch = (cw.toLong() * h / w).toInt().coerceAtMost(sh)
-        val x = (sw - cw) / 2
-        val y = if (navigating) {
-            val arrow = sh * 0.79f
-            val lowest = (sh * 0.87f).toInt() - ch          // do not include the bottom panel
-            (arrow - ch * 0.75f).toInt().coerceAtMost(lowest)
-        } else (sh - ch) / 2
-        return intArrayOf(x, y.coerceIn(0, sh - ch), cw, ch)
-    }
-
-    private fun cropForWatch(shot: Bitmap, w: Int, h: Int, zoom: Int, navigating: Boolean): IntArray {
-        val (x, y, cw, ch) = cropRect(shot.width, shot.height, w, h, zoom, navigating)
-        val part = Bitmap.createBitmap(shot, x, y, cw, ch)
-        val small = Bitmap.createScaledBitmap(part, w, h, true)
-        val px = IntArray(w * h)
-        small.getPixels(px, 0, w, 0, 0, w, h)
-        return px
     }
 
     @Suppress("MissingPermission")
@@ -175,7 +137,7 @@ object MapFetcher {
         return last
     }
 
-    private inline fun download(prefs: Prefs, loc: Location, w: Int, h: Int, zoom: Int, fail: (String) -> Nothing): IntArray {
+    private inline fun download(prefs: Prefs, key: String, loc: Location, w: Int, h: Int, zoom: Int, fail: (String) -> Nothing): IntArray {
         val pos = "%.6f,%.6f".format(java.util.Locale.US, loc.longitude, loc.latitude)
         val url = Uri.parse("https://api.mapy.com/v1/static/map").buildUpon()
             .appendQueryParameter("lon", pos.substringBefore(','))
@@ -190,7 +152,7 @@ object MapFetcher {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 10_000; conn.readTimeout = 15_000
-            conn.setRequestProperty("X-Mapy-Api-Key", prefs.apiKey)
+            conn.setRequestProperty("X-Mapy-Api-Key", key)
             val code = conn.responseCode
             if (code == 401 || code == 403) fail("Mapy.com API key rejected")
             if (code != 200) fail("Map server error $code")

@@ -21,10 +21,12 @@ Mapy.com has no public navigation API, so this works in two parts:
   SELECT asks the phone for a fresh copy of everything.
 - DOWN switches the bottom bar between time/distance left and arrival time. A
   thin line along the bar shows trip progress.
-- UP (colour watches) shows a map of the phone's position; UP/DOWN zoom,
-  SELECT reloads. This needs a free Mapy.com REST API key
-  (developer.mapy.com) and location allowed "all the time", both set in the
-  phone app.
+- UP (colour watches) shows a map of the phone's position, also with the
+  phone's screen off; UP/DOWN zoom, SELECT reloads. It needs a Mapy.com REST
+  API key (free at developer.mapy.com), either typed into the phone app or
+  built into the APK with `mapy.apiKey=...` in `android/local.properties`,
+  and location allowed "all the time". See
+  [docs/map-api-key.md](docs/map-api-key.md).
 - Goes back to the watchface when a navigation that opened the app ends
   (optional).
 - Mapy.com's activity tracker is shown when no navigation is running.

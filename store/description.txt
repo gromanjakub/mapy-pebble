@@ -15,7 +15,7 @@ It vibrates when a new instruction comes up and again shortly before the turn, s
 MORE
 - Opens by itself when navigation starts and returns to the watchface when it ends
 - Start navigation to your saved places from the watch, or stop it
-- UP shows the map from your phone on colour watches
+- UP shows a map of where you are on colour watches
 - Shows the Mapy.com activity tracker when you are not navigating
 - A clear "No phone" warning if the connection drops
 
@@ -25,6 +25,6 @@ WHAT YOU NEED
 iPhone is not supported.
 
 PRIVACY
-The companion reads only the navigation notification of Mapy.com and, if you turn the map feature on, a picture of the Mapy.com screen. That goes to your watch and nowhere else.
+The companion reads only the notifications of Mapy.com and passes them to your watch. If you use the map, your position is sent to the Mapy.com map service to fetch the picture. Nothing else leaves your phone.
 
 This is an independent open-source project by a Mapy.com fan, not an official Seznam.cz product. Source code: github.com/gromanjakub/mapy-pebble

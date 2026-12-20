@@ -28,6 +28,8 @@ class Prefs(ctx: Context) {
     var apiKey: String
         get() = sp.getString("apiKey", "")!!
         set(v) = sp.edit().putString("apiKey", v.trim()).apply()
+    /** The user's own key, or the one built into this APK (see app/build.gradle.kts). */
+    val effectiveApiKey: String get() = apiKey.ifEmpty { BuildConfig.MAPY_API_KEY }
     var mapset: String
         get() = sp.getString("mapset", "outdoor")!!
         set(v) = sp.edit().putString("mapset", v).apply()
