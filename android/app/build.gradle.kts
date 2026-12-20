@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1"
         // Optional Mapy.com REST API key baked into the APK so the map works without setup.
         // Put `mapy.apiKey=...` into android/local.properties (not in git).
         val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }

@@ -15,8 +15,7 @@ It vibrates when a new instruction comes up and again shortly before the turn, s
 MORE
 - Opens by itself when navigation starts and returns to the watchface when it ends
 - Start navigation to your saved places from the watch, or stop it
-- UP shows a map of where you are on colour watches
-- Shows the Mapy.com activity tracker when you are not navigating
+- UP shows a map of where you are on colour watches (needs your own free Mapy.com API key; the guide is in the source repository)
 - A clear "No phone" warning if the connection drops
 
 WHAT YOU NEED
